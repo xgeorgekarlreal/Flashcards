@@ -11,7 +11,9 @@ import {
   Trash2,
   Tag,
   Brain,
-  Target
+  Target,
+  Folder,
+  Users
 } from 'lucide-react';
 import { 
   Flashcard, 
@@ -25,8 +27,10 @@ import FlashcardForm from './components/FlashcardForm';
 import QAForm from './components/QAForm';
 import StudyMode from './components/StudyMode';
 import QuizMode from './components/QuizMode';
+import CategoryManager from './components/CategoryManager';
+import GroupTestMode from './components/GroupTestMode';
 
-type ViewMode = 'library' | 'study' | 'quiz';
+type ViewMode = 'library' | 'study' | 'quiz' | 'categories' | 'groups';
 type ContentType = 'flashcards' | 'qa';
 
 function App() {
@@ -159,6 +163,14 @@ function App() {
     );
   }
 
+  if (viewMode === 'categories') {
+    return <CategoryManager onBack={() => setViewMode('library')} />;
+  }
+
+  if (viewMode === 'groups') {
+    return <GroupTestMode onBack={() => setViewMode('library')} />;
+  }
+
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Header */}
@@ -193,6 +205,23 @@ function App() {
                 >
                   <HelpCircle size={16} className="inline mr-2" />
                   Q&A
+                </button>
+              </div>
+              
+              <div className="flex gap-2">
+                <button
+                  onClick={() => setViewMode('categories')}
+                  className="bg-gray-600 text-white px-4 py-2 rounded-lg hover:bg-gray-700 transition-colors flex items-center gap-2"
+                >
+                  <Folder size={16} />
+                  Categories
+                </button>
+                <button
+                  onClick={() => setViewMode('groups')}
+                  className="bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700 transition-colors flex items-center gap-2"
+                >
+                  <Users size={16} />
+                  Group Tests
                 </button>
               </div>
               

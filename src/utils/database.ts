@@ -28,6 +28,26 @@ export interface UserProgress {
   timestamp: string;
 }
 
+export interface Category {
+  id: string;
+  name: string;
+  description: string;
+  color: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Group {
+  id: string;
+  name: string;
+  description: string;
+  categoryId: string;
+  flashcardIds: string[];
+  qaIds: string[];
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface DatabaseResponse<T = any> {
   success: boolean;
   message: string;
@@ -38,6 +58,8 @@ export interface DatabaseResponse<T = any> {
 const FLASHCARDS_KEY = 'flashcards';
 const QA_KEY = 'qa_pairs';
 const PROGRESS_KEY = 'user_progress';
+const CATEGORIES_KEY = 'categories';
+const GROUPS_KEY = 'groups';
 
 // Utility functions
 const generateId = (): string => {
@@ -430,6 +452,314 @@ export const getUserProgress = (userId: string): DatabaseResponse<UserProgress[]
       success: false,
       message: `Error retrieving progress: ${error}`,
       data: []
+    };
+  }
+};
+
+// Category functions
+export const createCategory = (
+  name: string,
+  description: string,
+  color: string
+): DatabaseResponse<Category> => {
+  try {
+    if (!name.trim()) {
+      return {
+        success: false,
+        message: 'Category name is required',
+        data: null
+      };
+    }
+
+    const categories = getStorageData<Category>(CATEGORIES_KEY);
+    
+    // Check if category already exists
+    if (categories.some(cat => cat.name.toLowerCase() === name.toLowerCase())) {
+      return {
+        success: false,
+        message: 'Category already exists',
+        data: null
+      };
+    }
+
+    const newCategory: Category = {
+      id: generateId(),
+      name: name.trim(),
+      description: description.trim(),
+      color: color || '#3B82F6',
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString()
+    };
+
+    categories.push(newCategory);
+    setStorageData(CATEGORIES_KEY, categories);
+
+    return {
+      success: true,
+      message: 'Category created successfully',
+      data: newCategory
+    };
+  } catch (error) {
+    return {
+      success: false,
+      message: `Error creating category: ${error}`,
+      data: null
+    };
+  }
+};
+
+export const getCategories = (): DatabaseResponse<Category[]> => {
+  try {
+    const categories = getStorageData<Category>(CATEGORIES_KEY);
+    return {
+      success: true,
+      message: 'Categories retrieved successfully',
+      data: categories
+    };
+  } catch (error) {
+    return {
+      success: false,
+      message: `Error retrieving categories: ${error}`,
+      data: []
+    };
+  }
+};
+
+export const updateCategory = (
+  id: string,
+  updates: Partial<Omit<Category, 'id' | 'createdAt' | 'updatedAt'>>
+): DatabaseResponse<Category> => {
+  try {
+    const categories = getStorageData<Category>(CATEGORIES_KEY);
+    const index = categories.findIndex(cat => cat.id === id);
+
+    if (index === -1) {
+      return {
+        success: false,
+        message: 'Category not found',
+        data: null
+      };
+    }
+
+    const updatedCategory = {
+      ...categories[index],
+      ...updates,
+      updatedAt: new Date().toISOString()
+    };
+
+    categories[index] = updatedCategory;
+    setStorageData(CATEGORIES_KEY, categories);
+
+    return {
+      success: true,
+      message: 'Category updated successfully',
+      data: updatedCategory
+    };
+  } catch (error) {
+    return {
+      success: false,
+      message: `Error updating category: ${error}`,
+      data: null
+    };
+  }
+};
+
+export const deleteCategory = (id: string): DatabaseResponse<boolean> => {
+  try {
+    const categories = getStorageData<Category>(CATEGORIES_KEY);
+    const index = categories.findIndex(cat => cat.id === id);
+
+    if (index === -1) {
+      return {
+        success: false,
+        message: 'Category not found',
+        data: false
+      };
+    }
+
+    categories.splice(index, 1);
+    setStorageData(CATEGORIES_KEY, categories);
+
+    return {
+      success: true,
+      message: 'Category deleted successfully',
+      data: true
+    };
+  } catch (error) {
+    return {
+      success: false,
+      message: `Error deleting category: ${error}`,
+      data: false
+    };
+  }
+};
+
+// Group functions
+export const createGroup = (
+  name: string,
+  description: string,
+  categoryId: string,
+  flashcardIds: string[] = [],
+  qaIds: string[] = []
+): DatabaseResponse<Group> => {
+  try {
+    if (!name.trim()) {
+      return {
+        success: false,
+        message: 'Group name is required',
+        data: null
+      };
+    }
+
+    const groups = getStorageData<Group>(GROUPS_KEY);
+    const newGroup: Group = {
+      id: generateId(),
+      name: name.trim(),
+      description: description.trim(),
+      categoryId,
+      flashcardIds,
+      qaIds,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString()
+    };
+
+    groups.push(newGroup);
+    setStorageData(GROUPS_KEY, groups);
+
+    return {
+      success: true,
+      message: 'Group created successfully',
+      data: newGroup
+    };
+  } catch (error) {
+    return {
+      success: false,
+      message: `Error creating group: ${error}`,
+      data: null
+    };
+  }
+};
+
+export const getGroups = (categoryId?: string): DatabaseResponse<Group[]> => {
+  try {
+    let groups = getStorageData<Group>(GROUPS_KEY);
+    
+    if (categoryId) {
+      groups = groups.filter(group => group.categoryId === categoryId);
+    }
+
+    return {
+      success: true,
+      message: 'Groups retrieved successfully',
+      data: groups
+    };
+  } catch (error) {
+    return {
+      success: false,
+      message: `Error retrieving groups: ${error}`,
+      data: []
+    };
+  }
+};
+
+export const updateGroup = (
+  id: string,
+  updates: Partial<Omit<Group, 'id' | 'createdAt' | 'updatedAt'>>
+): DatabaseResponse<Group> => {
+  try {
+    const groups = getStorageData<Group>(GROUPS_KEY);
+    const index = groups.findIndex(group => group.id === id);
+
+    if (index === -1) {
+      return {
+        success: false,
+        message: 'Group not found',
+        data: null
+      };
+    }
+
+    const updatedGroup = {
+      ...groups[index],
+      ...updates,
+      updatedAt: new Date().toISOString()
+    };
+
+    groups[index] = updatedGroup;
+    setStorageData(GROUPS_KEY, groups);
+
+    return {
+      success: true,
+      message: 'Group updated successfully',
+      data: updatedGroup
+    };
+  } catch (error) {
+    return {
+      success: false,
+      message: `Error updating group: ${error}`,
+      data: null
+    };
+  }
+};
+
+export const deleteGroup = (id: string): DatabaseResponse<boolean> => {
+  try {
+    const groups = getStorageData<Group>(GROUPS_KEY);
+    const index = groups.findIndex(group => group.id === id);
+
+    if (index === -1) {
+      return {
+        success: false,
+        message: 'Group not found',
+        data: false
+      };
+    }
+
+    groups.splice(index, 1);
+    setStorageData(GROUPS_KEY, groups);
+
+    return {
+      success: true,
+      message: 'Group deleted successfully',
+      data: true
+    };
+  } catch (error) {
+    return {
+      success: false,
+      message: `Error deleting group: ${error}`,
+      data: false
+    };
+  }
+};
+
+export const getGroupItems = (groupId: string): DatabaseResponse<{flashcards: Flashcard[], qas: QA[]}> => {
+  try {
+    const groups = getStorageData<Group>(GROUPS_KEY);
+    const group = groups.find(g => g.id === groupId);
+    
+    if (!group) {
+      return {
+        success: false,
+        message: 'Group not found',
+        data: { flashcards: [], qas: [] }
+      };
+    }
+
+    const flashcards = getStorageData<Flashcard>(FLASHCARDS_KEY);
+    const qas = getStorageData<QA>(QA_KEY);
+
+    const groupFlashcards = flashcards.filter(card => group.flashcardIds.includes(card.id));
+    const groupQAs = qas.filter(qa => group.qaIds.includes(qa.id));
+
+    return {
+      success: true,
+      message: 'Group items retrieved successfully',
+      data: { flashcards: groupFlashcards, qas: groupQAs }
+    };
+  } catch (error) {
+    return {
+      success: false,
+      message: `Error retrieving group items: ${error}`,
+      data: { flashcards: [], qas: [] }
     };
   }
 };
